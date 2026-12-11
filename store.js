@@ -34,12 +34,16 @@ export function semearLavandeira() {
     estado: 'Em andamento',
     locais: []
   };
+  // Configuracao real (vault): piso -1 so Bloco A, pisos 1-5 Blocos A e B,
+  // piso 6 so Bloco B. 12 locais por lote, 24 no total.
   for (const lote of ['1A', '3A']) {
-    for (const bloco of ['A', 'B']) {
-      for (const piso of ['-1', '1', '2', '3', '4', '5', '6']) {
+    obra.locais.push({ id: uid(), lote, bloco: 'A', piso: '-1' });
+    for (const piso of ['1', '2', '3', '4', '5']) {
+      for (const bloco of ['A', 'B']) {
         obra.locais.push({ id: uid(), lote, bloco, piso });
       }
     }
+    obra.locais.push({ id: uid(), lote, bloco: 'B', piso: '6' });
   }
   db.obras.push(obra);
   const primeiro = obra.locais.find((l) => l.lote === '1A' && l.bloco === 'A' && l.piso === '1');
