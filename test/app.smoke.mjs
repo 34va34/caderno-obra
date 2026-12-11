@@ -57,3 +57,21 @@ eq(db2.obras[0].locais.length, 24, 'import mantem os locais');
 ok(db2.registos.length >= 1, 'import mantem registos');
 
 console.log(`app.smoke.mjs: ${n} verificacoes OK`);
+
+// --- migracao de locais antigos: remove vazios, preserva os com dados
+{
+  const antigo = store.semearLavandeira();
+  const obraAntiga = antigo.obras[0];
+  // recria os locais inexistentes como nas instalacoes antigas
+  const falsoVazio = { id: 'falso-vazio', lote: '1A', bloco: 'B', piso: '-1' };
+  const falsoComDados = { id: 'falso-com-dados', lote: '1A', bloco: 'A', piso: '6' };
+  obraAntiga.locais.push(falsoVazio, falsoComDados);
+  antigo.registos.push({ id: 'reg-antigo', obraId: obraAntiga.id, localId: 'falso-com-dados', nome: 'Curva Ø40' });
+  const totalAntes = antigo.registos.length;
+  ok(store.migrarLocaisLavandeira(antigo), 'migracao mexeu');
+  ok(!obraAntiga.locais.some((l) => l.id === 'falso-vazio'), 'local inexistente vazio removido');
+  ok(obraAntiga.locais.some((l) => l.id === 'falso-com-dados'), 'local com registos preservado');
+  eq(antigo.registos.length, totalAntes, 'nenhum registo perdido');
+  ok(!store.migrarLocaisLavandeira(antigo), 'migracao idempotente');
+}
+console.log('migracao de locais: OK');

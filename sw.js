@@ -1,5 +1,5 @@
 // Service worker: guarda a app no telemovel para abrir sem internet.
-const CACHE = 'caderno-obra-v2';
+const CACHE = 'caderno-obra-v3';
 const FICHEIROS = [
   './',
   './index.html',

@@ -65,11 +65,41 @@ export function carregar() {
     db.registos ||= [];
     db.encomendas ||= [];
     db.ferramentas ||= [];
+    if (migrarLocaisLavandeira(db)) guardar(db);
     return db;
   } catch (erro) {
     console.error('Falha ao ler dados locais', erro);
     return estruturaVazia();
   }
+}
+
+// Migracao (2026-12-11): instalacoes antigas semearam locais que nao existem
+// na Lavandeira (Bloco B no piso -1, Bloco A no piso 6). Remove-os apenas
+// se estiverem vazios: sem registos nem encomendas a apontar para eles.
+// Nunca apaga dados do utilizador. Devolve true se mexeu em alguma coisa.
+export function migrarLocaisLavandeira(db) {
+  const emUso = new Set();
+  for (const r of db.registos || []) if (r.localId) emUso.add(r.localId);
+  for (const e of db.encomendas || []) if (e.localId) emUso.add(e.localId);
+  let mudou = false;
+  for (const obra of db.obras || []) {
+    if (!/lavandeira/i.test(obra.nome || '')) continue;
+    const antes = obra.locais.length;
+    obra.locais = obra.locais.filter((l) => {
+      const inexistente =
+        (l.bloco === 'B' && String(l.piso) === '-1') ||
+        (l.bloco === 'A' && String(l.piso) === '6');
+      return !inexistente || emUso.has(l.id);
+    });
+    if (obra.locais.length !== antes) {
+      mudou = true;
+      if (db.ativo && !obra.locais.some((l) => l.id === db.ativo.localId)) {
+        const primeiro = obra.locais.find((l) => l.lote === '1A' && l.bloco === 'A' && String(l.piso) === '1');
+        db.ativo = { obraId: obra.id, localId: primeiro ? primeiro.id : obra.locais[0]?.id || null };
+      }
+    }
+  }
+  return mudou;
 }
 
 export function guardar(db) {
